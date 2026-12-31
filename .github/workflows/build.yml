@@ -14,8 +14,8 @@ jobs:
         with: {gradle-version: "8.13"}
       - name: Unpack
         run: if [ -f hamyon-android.zip ]; then unzip -o hamyon-android.zip; fi
-      - name: Build
-        run: |
+      - name: Build AAB
+        run: ./gradlew :app:bundleRelease --stacktrace
           if printf '%s' "$KEYSTORE_BASE64" | tr -d ' \n\r' | base64 -d > upload.jks 2>/dev/null && keytool -list -keystore upload.jks -storepass "$KEY_PASSWORD" >/dev/null 2>&1; then
             gradle bundleRelease assembleRelease
           else
