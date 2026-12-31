@@ -3,37 +3,32 @@ on: [workflow_dispatch]
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
+        with: {distribution: temurin, java-version: 17}
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.13"
+        with: {gradle-version: "8.13"}
       - name: Unpack
         run: |
-          if [ -f hamyon-android.zip ]; then
-            unzip -o hamyon-android.zip
+          ZIP=$(ls hamyon-android*.zip 2>/dev/null | sort -V | tail -n 1)
+          if [ -n "$ZIP" ]; then
+            rm -rf app build.gradle.kts settings.gradle.kts
+            unzip -o "$ZIP"
           fi
-          chmod +x gradlew
-      - name: Build AAB
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+      - name: Build
         run: |
-          set -e
-          if [ -n "$KEYSTORE_BASE64" ] && printf '%s' "$KEYSTORE_BASE64" | tr -d ' \n\r' | base64 -d > upload.jks 2>/dev/null && keytool -list -keystore upload.jks -storepass "$KEY_PASSWORD" >/dev/null 2>&1; then
-            ./gradlew :app:bundleRelease :app:assembleRelease --stacktrace
+          if printf '%s' "$KEYSTORE_BASE64" | tr -d ' \n\r' | base64 -d > upload.jks 2>/dev/null && keytool -list -keystore upload.jks -storepass "$KEY_PASSWORD" >/dev/null 2>&1; then
+            gradle bundleRelease assembleRelease
           else
-            echo "::warning::Key or password did not match, building debug APK"
-            ./gradlew :app:assembleDebug --stacktrace
+            gradle assembleDebug
           fi
       - uses: actions/upload-artifact@v4
         with:
           name: hamyon
-          if-no-files-found: warn
           path: |
             app/build/outputs/bundle/release/*.aab
             app/build/outputs/apk/**/*.apk
