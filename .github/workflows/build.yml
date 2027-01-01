@@ -6,15 +6,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check project
+      - name: Prepare project
         run: |
+          if [ -f project.zip ]; then
+            unzip -q -o project.zip -d /tmp/p
+            f=$(find /tmp/p -path "*/app/build.gradle*" | head -n 1)
+            if [ -n "$f" ]; then
+              cp -r "$(dirname "$(dirname "$f")")"/. .
+            fi
+          fi
           find . -not -path "./.git/*" -type f | sort
           if [ ! -f app/build.gradle ] && [ ! -f app/build.gradle.kts ]; then
-            echo "::error::Нет файла app/build.gradle"
-            exit 1
-          fi
-          if ! grep -qs "include.*app" settings.gradle settings.gradle.kts; then
-            echo "::error::В settings.gradle нет include(':app')"
+            echo "::error::Нет файла app/build.gradle (загрузите project.zip или папку app)"
             exit 1
           fi
 
@@ -35,11 +38,3 @@ jobs:
       - name: Build
         run: gradle bundleRelease assembleRelease
         env:
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: hamyon
-          path: |
-            app/build/outputs/bundle/release/*.aab
-            app/build/outputs/apk/release/*.apk
