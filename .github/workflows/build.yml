@@ -38,7 +38,7 @@ jobs:
       - name: Build
         run: gradle bundleRelease assembleRelease
         env:
-                  KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
 
       - uses: actions/upload-artifact@v4
         with:
@@ -46,3 +46,4 @@ jobs:
           path: |
             app/build/outputs/bundle/release/*.aab
             app/build/outputs/apk/release/*.apk
+          
